@@ -32,7 +32,10 @@ def update_item(item_id):
 @requires_auth
 def delete_item(item_id):
     """Delete an item by ID."""
-    store.delete(item_id)
+    try:
+        store.delete(item_id)
+    except KeyError:
+        return jsonify({"error": f"Item with id {item_id} not found"}), 404
     return '', 204
 
 @app.route('/items/count', methods=['GET'])
@@ -41,6 +44,21 @@ def count_items():
     """Return the number of items in the list."""
     count = len(store.get_all())
     return jsonify({"count": count}), 200
+
+@app.route('/items/search', methods=['GET'])
+@requires_auth
+def search_items():
+    """Search items by name substring (case-insensitive).
+    
+    Query Parameters:
+        q: Substring to search for (optional, defaults to empty)
+    
+    Returns:
+        JSON array of matching items.
+    """
+    query = request.args.get('q', '').strip()
+    results = store.search(query)
+    return jsonify(results), 200
 
 if __name__ == '__main__':
     app.run(debug=True)
